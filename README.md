@@ -2,16 +2,16 @@
 
 WorldAudit is a server-side moderation mod for **Vintage Story**. Use it to find who broke a block or emptied a chest, review the exact changes, and roll back the part of an incident you want to repair. Players can join with an unmodified client.
 
-**[Download WorldAudit 1.1.1 for Vintage Story 1.22.7 (mod ZIP)](https://github.com/UnsocialDEV/WorldAudit/releases/download/Release-1.1.1/WorldAudit-vintagestory.zip)**
+**WorldAudit 1.1.2** has been tested on Vintage Story **1.22.7** and **1.23.0-pre.3**. [Release notes](RELEASE_NOTES.md)
 
-This guide covers the stable 1.1.1 release. Run `/wa status` to check the installed version. [Release notes](https://github.com/UnsocialDEV/WorldAudit/releases/tag/Release-1.1.1) · [All releases](https://github.com/UnsocialDEV/WorldAudit/releases)
+Run `/wa status` to check the installed version.
 
 [Install and configure](#install-and-configure) · [Inspect a chest](#inspect-a-chest-or-block) · [Search an area](#search-an-area) · [Review and apply a rollback](#review-and-apply-a-rollback) · [Grant staff access](#grant-staff-access) · [Maintain the audit history](#maintain-the-audit-history)
 
 ## Install and configure
 
 1. Stop the server cleanly. For an upgrade, back up the world save, the WorldAudit database directory and `ModConfig/worldaudit.json` together.
-2. Download [WorldAudit-vintagestory.zip](https://github.com/UnsocialDEV/WorldAudit/releases/download/Release-1.1.1/WorldAudit-vintagestory.zip) and place it in the server data folder’s `Mods/` directory, replacing the older copy. Leave the ZIP intact. GitHub’s automatic *Source code* archives require building first.
+2. Download `WorldAudit-vintagestory.zip` from the desired [GitHub release](https://github.com/UnsocialDEV/WorldAudit/releases), or build it from source as described below. Place the ZIP intact in the server data folder’s `Mods/` directory, replacing the older copy.
 3. Choose your telemetry settings **before the first start**. By default, WorldAudit sends startup and error reports to a preconfigured Discord webhook and includes online player names. To keep reporting local, create `ModConfig/worldaudit.json` with the following contents, or set the same property in your existing config.
 
    ```json

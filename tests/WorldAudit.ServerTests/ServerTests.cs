@@ -236,6 +236,14 @@ public sealed partial class ServerTests : ModSystem
         var system = systems.Cast<object>().Single(s => s.GetType().Name == type);
         AccessTools.Method(system.GetType(), method).Invoke(system, [packet, client]);
     }
+    private void SendBlockEntityPacket(ConnectedClient client, BlockPos pos, int id, byte[] data)
+    {
+        Near(client, pos);
+        Dispatch("ServerSystemBlockSimulation", "HandleBlockEntityPacket", client, new Packet_Client
+        {
+            BlockEntityPacket = new Packet_BlockEntityPacket { X = pos.X, Y = pos.InternalY, Z = pos.Z, Packetid = id, Data = data }
+        });
+    }
     private void PlaceBreak(ConnectedClient client, BlockPos pos, bool place, bool fromEast = false)
     {
         Near(client, pos, fromEast);
@@ -346,7 +354,7 @@ public sealed partial class ServerTests : ModSystem
         var codec = new VintageStoryBlockEntitySnapshotCodec(api.World); var before = codec.Capture(pos)!;
         using var data = new MemoryStream();
         using (var writer = new BinaryWriter(data, System.Text.Encoding.UTF8, true)) { writer.Write(0); writer.Write(0); writer.Write(0); writer.Write(true); writer.Write((ushort)BlockFacing.UP.Index); writer.Write((byte)0); }
-        api.World.BlockAccessor.GetBlockEntity(pos).OnReceivedClientPacket(alice.Player, 1010, data.ToArray());
+        SendBlockEntityPacket(alice, pos, 1010, data.ToArray());
         var edited = codec.Capture(pos)!;
         Require(!before.SequenceEqual(edited), "Chisel voxel was not changed"); LatestActor(pos, alice);
         var job = Rollback(pos); Require(api.World.BlockAccessor.GetBlock(pos).Id == Block("game:rock-granite").Id, "Chisel rollback failed");
@@ -373,7 +381,7 @@ public sealed partial class ServerTests : ModSystem
         var inventory = (InventoryBase)((IBlockEntityContainer)api.World.BlockAccessor.GetBlockEntity(pos)).Inventory;
         alice.Player.InventoryManager.OpenInventory(inventory); bob.Player.InventoryManager.OpenInventory(inventory);
         Move(alice, inventory, 0, Stack("game:rock-granite", 4));
-        Move(bob, inventory, 1, Stack("game:rock-basalt", 3));
+        Move(bob, inventory, 1, Stack("game:rock-basalt", 3), pos);
         Move(alice, inventory, 2, Stack("game:rock-granite", 2));
         runtime.FlushAsync().GetAwaiter().GetResult();
         var history = runtime.Repository.GetContainerHistoryAsync(new(runtime.Options.WorldId!, AuditPos(pos), Limit: 100)).GetAwaiter().GetResult();
@@ -418,12 +426,15 @@ public sealed partial class ServerTests : ModSystem
         Require(api.World.BlockAccessor.GetBlock(pos).Id == 0, "Undo did not return the trunk location to air");
     }
 
-    private void Move(ConnectedClient client, InventoryBase inventory, int slot, ItemStack stack)
+    private void Move(ConnectedClient client, InventoryBase inventory, int slot, ItemStack stack, BlockPos? packetPosition = null)
     {
         var cursor = client.Player.InventoryManager.MouseItemSlot; cursor.Itemstack = stack;
         var op = new ItemStackMoveOperation(api.World, EnumMouseButton.Left, 0, EnumMergePriority.DirectMerge, stack.StackSize) { ActingPlayer = client.Player };
         var packet = (Packet_Client)inventory.InvNetworkUtil.GetActivateSlotPacket(slot, op);
-        ((InventoryNetworkUtil)inventory.InvNetworkUtil).HandleClientPacket(client.Player, 7, packet);
+        if (packetPosition is null)
+            ((InventoryNetworkUtil)inventory.InvNetworkUtil).HandleClientPacket(client.Player, 7, packet);
+        else
+            SendBlockEntityPacket(client, packetPosition, 7, Packet_ClientSerializer.SerializeToBytes(packet));
         Require(cursor.Empty, "Chest transfer failed");
     }
     private void RollbackConflict()

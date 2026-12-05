@@ -1,5 +1,13 @@
 # WorldAudit Release Notes
 
+## 1.1.2 - 2026-12-05
+
+WorldAudit 1.1.2 fixes a startup failure on Vintage Story **1.23.0-pre.3** and retains compatibility with **1.22.7**. The inventory and block-entity hooks now read the sending player directly, so WorldAudit can record who changed a shared chest or chiseled a block with either version’s packet format.
+
+On Windows x64, all 24 dedicated-server checks passed on each game version. They included two players using the same chest, rollback and undo of one player’s transfers, chisel edits, and reopening the save after a restart.
+
+SHA-256 for the tested `WorldAudit-vintagestory.zip` is `a72a00db3d6b3ba6bb9b126aaac98be980474b1f3078692d149299ac84b1cfb8`.
+
 ## 1.1.1 - 2026-11-27
 
 WorldAudit 1.1.1 is a stable server-side release for Vintage Story 1.22.7 (.NET 10). It includes the following changes since 1.1.0.

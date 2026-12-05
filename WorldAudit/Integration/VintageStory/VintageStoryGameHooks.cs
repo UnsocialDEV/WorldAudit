@@ -113,8 +113,13 @@ internal sealed class VintageStoryGameHooks(ICoreServerAPI api, VintageStoryMuta
 
     private void PatchOperation(MethodInfo method)
         => _harmony.Patch(method,
-            prefix: new HarmonyMethod(typeof(VintageStoryGameHooks), nameof(BeforeOperation)),
+            prefix: new HarmonyMethod(typeof(VintageStoryGameHooks), method.Name is "HandleClientPacket" or "OnReceivedClientPacket"
+                ? nameof(BeforePlayerPacket) : nameof(BeforeOperation)),
             finalizer: new HarmonyMethod(typeof(VintageStoryGameHooks), nameof(AfterOperation)));
+
+    // Packet capture needs only the sender. The 1.23 serialized payload cannot be boxed into Harmony's __args.
+    private static void BeforePlayerPacket(object __instance, IPlayer __0, MethodBase __originalMethod, out IDisposable? __state)
+        => BeforeOperation(__instance, [__0], __originalMethod, out __state);
 
     private static void BeforeOperation(object __instance, object[] __args, MethodBase __originalMethod, out IDisposable? __state)
     {

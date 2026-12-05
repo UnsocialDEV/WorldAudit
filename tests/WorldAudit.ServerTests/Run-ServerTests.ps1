@@ -1,6 +1,7 @@
 param(
     [string]$GameDir = (Join-Path $env:APPDATA 'Vintagestory'),
-    [int]$Port = 42429
+    [int]$Port = 42429,
+    [string]$ExpectedVersion = '1.22.7'
 )
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -10,14 +11,14 @@ $driver = Join-Path $PSScriptRoot 'bin/Release/net10.0/WorldAudit.ServerTests.dl
 foreach ($required in @($serverExe, $package, $driver)) {
     if (!(Test-Path -LiteralPath $required)) { throw "Missing $required. Build the Release mod package and server test project first." }
 }
-$run = Join-Path $repo ('artifacts/live-1.22.7/run-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$run = Join-Path $repo ("artifacts/live-$ExpectedVersion/run-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $data = Join-Path $run 'data'
 New-Item -ItemType Directory -Path $data -Force | Out-Null
 & $serverExe --dataPath $data --genconfig *> (Join-Path $run 'genconfig.log')
 if ($LASTEXITCODE -ne 0) { throw 'Server configuration generation failed.' }
 $configPath = Join-Path $data 'serverconfig.json'
 $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
-$config.ServerName = 'WorldAudit disposable 1.22.7 integration tests'
+$config.ServerName = "WorldAudit disposable $ExpectedVersion integration tests"
 $config.Ip = '127.0.0.1'
 $config.Port = $Port
 $config.AdvertiseServer = $false
@@ -88,7 +89,7 @@ function Invoke-ServerTestPhase($phase, $mainLog, $reportPath) {
     $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
     $report.results | Format-Table name, passed -AutoSize
     Write-Output "Report: $reportPath"
-    if ($report.game -ne '1.22.7') { throw "Unexpected game version $($report.game)" }
+    if ($report.game -ne $ExpectedVersion) { throw "Unexpected game version $($report.game)" }
     if (@($report.results | Where-Object { !$_.passed }).Count -gt 0) { throw 'Live server tests failed.' }
     if ((Get-Content -LiteralPath $mainLog -Raw) -match '\[Error\]|\[Fatal\]') { throw "Server logged errors; see $mainLog" }
 }
